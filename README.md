@@ -97,11 +97,29 @@ GitHub → Settings → Developer settings → Personal access tokens → 生成
 
 ## 把已有笔记搬进来
 
+### 推荐：用导入脚本（自动补 front-matter、搬图片）
+
+```powershell
+# 先试运行，只看要做什么，不写文件
+python scripts\import_note.py D:\notes\某篇笔记.md --category 学习笔记
+
+# 确认无误后真正导入（目录也可以，会导入目录下所有 .md）
+python scripts\import_note.py D:\notes --category 学习笔记 --tags "Python,Agent" --apply
+```
+
+脚本会做三件事：
+
+1. 没有 front-matter 的笔记，用**一级标题**（没有就用文件名）作标题、文件修改时间作日期；
+2. 补齐缺失的 `categories` / `tags`；
+3. 把正文里引用的**本地相对路径图片**复制到 `source/images/notes/<文章名>/`，并把引用改写成 `/images/notes/<文章名>/xxx.png`（网络图片保持原样）。
+
+导入后重跑 `npx hexo clean; npx hexo generate` 即可看到新文章。
+
+### 手工方式
+
 1. 把 Markdown 复制到 `source/_posts/`；
 2. 确保开头有 front-matter（`title` / `date` / `categories` / `tags`），否则会出现在 `uncategorized` 下；
-3. 如果笔记里有本地图片：
-   - 简单做法：图片放到 `source/images/notes/<文章名>/`，正文里写成 `/images/notes/<文章名>/xxx.png`（以 `/` 开头的绝对路径）；
-   - 或在 `_config.yml` 把 `post_asset_folder` 改成 `true`，让每篇文章自带一个同名资源文件夹。
+3. 本地图片放到 `source/images/notes/<文章名>/`，正文里写成 `/images/notes/<文章名>/xxx.png`。
 
 ## 改配色 / 排版
 
