@@ -9,7 +9,7 @@
     "deploy": "hexo deploy",
     "server": "hexo server",
     "new": "hexo new",
-    "publish": "hexo clean && hexo generate && hexo deploy"
+    "publish": "python tools/publish.py"
   },
   "hexo": {
     "version": "7.3.0"
