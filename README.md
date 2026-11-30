@@ -63,7 +63,9 @@ npx hexo server          # http://localhost:4000
 ```powershell
 .\publish.cmd                          # 双击也行
 .\publish.cmd -m "post: 新文章"         # 自定义提交信息
+npm run publish                        # 等价写法
 python tools\publish.py --dry-run      # 只构建，不提交不部署
+python tools\publish.py --skip-deploy  # 提交源码但不部署
 ```
 
 脚本会依次做：清理 → 构建 → `git commit` + `git push`（source 分支）→ `hexo deploy`（main 分支）。
