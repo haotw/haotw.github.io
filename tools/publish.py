@@ -20,6 +20,7 @@ import re
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +34,13 @@ CONNECTION_ERRORS = (
     "Recv failure",
     "Could not resolve host",
     "Connection timed out",
+    "SSL_ERROR_SYSCALL",
+    "SSL_read",
+    "OpenSSL",
+    "RPC failed",
+    "early EOF",
+    "remote end hung up",
+    "unexpected eof",
 )
 
 
@@ -130,6 +138,21 @@ def retry_with_proxy_on_connection_error(result: subprocess.CompletedProcess) ->
     return False
 
 
+def run_with_retries(cmd: str, attempts: int = 3) -> subprocess.CompletedProcess:
+    """网络命令重试：先试直连，失败后换代理或等几秒再试。"""
+    result = run(cmd)
+    for attempt in range(2, attempts + 1):
+        if result.returncode == 0:
+            return result
+        if retry_with_proxy_on_connection_error(result):
+            pass  # 已切换到代理
+        else:
+            print(f"   网络不稳定，3 秒后重试（第 {attempt}/{attempts} 次）")
+            time.sleep(3)
+        result = run(cmd)
+    return result
+
+
 # ─────────────────────────── 各步骤 ───────────────────────────
 
 def build() -> None:
@@ -153,7 +176,7 @@ def commit_and_push(message: str) -> None:
     staged = run("git diff --cached --name-only").stdout.strip()
 
     if not staged:
-        print("   源码没有变化，跳过提交")
+        print("   源码没有变化，不需要提交")
     else:
         files = len(staged.splitlines())
         quoted = message.replace('"', '\\"')
@@ -162,20 +185,23 @@ def commit_and_push(message: str) -> None:
             die("提交失败", output(result))
         print(f"   已提交 {files} 个文件：{message}")
 
-        push = run("git push origin source")
-        if push.returncode != 0 and retry_with_proxy_on_connection_error(push):
-            push = run("git push origin source")
-        if push.returncode != 0:
-            die("推送源码失败", output(push))
-        print("   源码已推送")
+    # 上一次可能提交成功但推送失败，所以这里按「本地领先远端多少」决定是否推送
+    run("git fetch origin source --quiet")
+    ahead = run("git rev-list --count origin/source..source").stdout.strip()
+    if ahead in ("", "0"):
+        print("   远端已是最新，无需推送")
+        return
+
+    print(f"   有 {ahead} 个提交待推送")
+    push = run_with_retries("git push origin source")
+    if push.returncode != 0:
+        die("推送源码失败", output(push))
+    print("   源码已推送")
 
 
 def deploy() -> None:
     step("部署到 GitHub Pages")
-    result = run("npx hexo deploy")
-
-    if result.returncode != 0 and retry_with_proxy_on_connection_error(result):
-        result = run("npx hexo deploy")
+    result = run_with_retries("npx hexo deploy")
 
     detail = output(result)
     if result.returncode != 0 or "Deploy done" not in detail:
