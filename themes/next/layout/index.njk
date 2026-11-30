@@ -7,6 +7,13 @@
 
 {% block content %}
 
+  {%- set home_intro = site.data.home_intro -%}
+  {%- if home_intro and home_intro.html %}
+  <div class="home-intro">
+    {{ home_intro.html | safe }}
+  </div>
+  {%- endif %}
+
   {%- for post in page.posts.toArray() %}
     {{ partial('_macro/post.njk', {post: post, is_index: true}) }}
   {%- endfor %}

@@ -255,3 +255,43 @@
 [data-theme='dark'] .post-body th {
   background: rgba(42, 167, 155, 0.14);
 }
+
+/* ---------- 首页顶部个人介绍 ---------- */
+.home-intro {
+  margin: 0 auto 28px;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #f3fbfa 0%, #eef7f6 100%);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--fresh);
+  border-radius: 10px;
+  line-height: 1.9;
+}
+
+.home-intro p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15.5px;
+}
+
+.home-intro p + p {
+  margin-top: 6px;
+}
+
+.home-intro-greeting {
+  font-weight: 600;
+}
+
+.home-intro-link {
+  color: var(--fresh);
+  border-bottom: 1px solid rgba(42, 167, 155, 0.35);
+  font-weight: 600;
+}
+
+.home-intro-link:hover {
+  color: var(--fresh-dark);
+  border-bottom-color: var(--fresh-dark);
+}
+
+[data-theme='dark'] .home-intro {
+  background: rgba(42, 167, 155, 0.09);
+}

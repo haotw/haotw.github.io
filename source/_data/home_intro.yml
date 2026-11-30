@@ -1,0 +1,5 @@
+# 首页顶部介绍（改这里就行，支持 HTML）
+# 显示在文章列表最上方
+html: |
+  <p class="home-intro-greeting">hi，我是 haotw，中国科学技术大学在读研究生，记录学习日常。</p>
+  <p class="home-intro-link-line">这是我的 GitHub 账号：<a class="home-intro-link" href="https://github.com/haotw" target="_blank" rel="noopener">github.com/haotw</a></p>
