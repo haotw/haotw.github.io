@@ -130,38 +130,4 @@
         <tag>论文阅读</tag>
       </tags>
   </entry>
-  <entry>
-    <title>开始记录</title>
-    <url>/2026/11/29/%E7%AB%99%E7%82%B9/hello-world/</url>
-    <content><![CDATA[<p>这个博客用来存放我的学习笔记。</p>
-<span id="more"></span>
-
-<h2 id="为什么写博客"><a href="#为什么写博客" class="headerlink" title="为什么写博客"></a>为什么写博客</h2><p>读过的内容如果不写下来，过两周就只剩&quot;好像见过&quot;。写笔记的好处是：</p>
-<ol>
-<li><strong>强迫自己讲清楚</strong>——讲不清的地方，就是没懂的地方；</li>
-<li><strong>留下时间线</strong>——半年后回看，能看出自己关注点的变化；</li>
-<li><strong>可以搜索</strong>——侧栏的搜索框会索引全部文章正文。</li>
-</ol>
-<h2 id="怎么加一篇新文章"><a href="#怎么加一篇新文章" class="headerlink" title="怎么加一篇新文章"></a>怎么加一篇新文章</h2><p>在博客目录下执行：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">npx hexo new <span class="string">&quot;文章标题&quot;</span></span><br></pre></td></tr></table></figure>
-
-<p>会在 <code>source/_posts/</code> 下生成一个带好 front-matter 的 Markdown 文件，直接写正文即可。写完后本地预览：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">npx hexo server      <span class="comment"># 打开 http://localhost:4000</span></span><br></pre></td></tr></table></figure>
-
-<p>预览满意后再发布：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">npx hexo clean &amp;&amp; npx hexo generate &amp;&amp; npx hexo deploy</span><br></pre></td></tr></table></figure>
-
-<h2 id="分类与标签"><a href="#分类与标签" class="headerlink" title="分类与标签"></a>分类与标签</h2><ul>
-<li><strong>分类（categories）</strong>：有层级、一篇文章通常归一个，会出现在侧栏和 URL 里；</li>
-<li><strong>标签（tags）</strong>：平铺、可以多个，适合横向索引。</li>
-</ul>
-<p>两者都写在文件开头的 front-matter 里。</p>
-]]></content>
-      <categories>
-        <category>站点</category>
-      </categories>
-      <tags>
-        <tag>随笔</tag>
-      </tags>
-  </entry>
 </search>
