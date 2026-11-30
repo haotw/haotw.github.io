@@ -153,6 +153,21 @@ python tools\import_note.py D:\notes --category 学习笔记 --tags "Python,Agen
 
 改完执行 `npx hexo clean && npx hexo generate` 重新生成。
 
+## 改首页介绍
+
+首页文章列表最上方的那段自我介绍，内容在 `source/_data/home_intro.yml`：
+
+```yaml
+html: |
+  <p class="home-intro-greeting">hi，我是 haotw，……</p>
+  <p class="home-intro-link-line">这是我的 GitHub 账号：<a class="home-intro-link" href="https://github.com/haotw">github.com/haotw</a></p>
+```
+
+这里写的是 HTML，可以直接加链接、加粗。样式在 `source/_data/styles.styl` 的 `.home-intro` 一节。
+
+> 实现方式：`themes/next/layout/index.njk` 里加了一小段钩子，从 `site.data.home_intro` 读取内容。
+> 升级 NexT 主题时这段会被覆盖，升级后记得重新加回去（就 `{% block content %}` 下面那 6 行）。
+
 ## 常用配置速查
 
 | 想改什么 | 改哪里 |
