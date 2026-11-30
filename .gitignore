@@ -7,3 +7,6 @@ public/
 .deploy*/
 _multiconfig.yml
 server.log
+
+# 本地草稿收件箱（不提交）
+md/

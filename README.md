@@ -101,11 +101,13 @@ GitHub → Settings → Developer settings → Personal access tokens → 生成
 
 ```powershell
 # 先试运行，只看要做什么，不写文件
-python scripts\import_note.py D:\notes\某篇笔记.md --category 学习笔记
+python tools\import_note.py D:\notes\某篇笔记.md --category 学习笔记
 
 # 确认无误后真正导入（目录也可以，会导入目录下所有 .md）
-python scripts\import_note.py D:\notes --category 学习笔记 --tags "Python,Agent" --apply
+python tools\import_note.py D:\notes --category 学习笔记 --tags "Python,Agent" --apply
 ```
+
+> 脚本放在 `tools/` 而不是 `scripts/`：Hexo 会把站点 `scripts/` 下**所有文件**当 JS 加载，放 Python 进去会报语法错误。
 
 脚本会做三件事：
 

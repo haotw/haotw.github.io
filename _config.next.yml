@@ -533,7 +533,7 @@ pdf:
 
 # Mermaid tag
 mermaid:
-  enable: false
+  enable: true
   # Available themes: default | dark | forest | neutral
   theme:
     light: default
@@ -909,6 +909,8 @@ tidio:
 # ---------------------------------------------------------------
 
 vendors:
+  # 单独指定 mermaid 的 CDN（国内访问 npmmirror 最快；留空则用默认 cdnjs）
+  mermaid: https://registry.npmmirror.com/mermaid/10.9.0/files/dist/mermaid.min.js
   # The CDN provider of NexT internal scripts.
   # Available values: local | jsdelivr | unpkg | cdnjs | custom
   # Warning: If you are using the latest master branch of NexT, please set `internal: local`
