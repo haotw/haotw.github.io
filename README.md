@@ -58,13 +58,26 @@ npx hexo server          # http://localhost:4000
 
 ### 3. 发布
 
+**推荐：一键脚本**（构建 + 备份源码 + 部署，全自动）
+
+```powershell
+.\publish.cmd                          # 双击也行
+.\publish.cmd -m "post: 新文章"         # 自定义提交信息
+python tools\publish.py --dry-run      # 只构建，不提交不部署
+```
+
+脚本会依次做：清理 → 构建 → `git commit` + `git push`（source 分支）→ `hexo deploy`（main 分支）。
+遇到 GitHub 连不上会自动在直连和本机代理之间切换。
+
+**手动三步**（等价）：
+
 ```powershell
 npx hexo clean
 npx hexo generate
 npx hexo deploy
 ```
 
-三条命令也可以合并：`npm run publish`。
+别忘了再补一次 `git add -A; git commit -m "post: xxx"; git push` 备份源码。
 
 ## 首次部署准备（只需做一次）
 
