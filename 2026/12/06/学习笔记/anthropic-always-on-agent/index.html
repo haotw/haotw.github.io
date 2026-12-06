@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha256-XOqroi11tY4EFQMR9ZYwZWKj5ZXiftSx36RRuC3anlA=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"haotw.github.io","root":"/","images":"/images","scheme":"Pisces","darkmode":true,"version":"8.20.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"copycode":{"enable":true,"style":"flat"},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.xml","localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":true,"preload":false}}</script><script src="/js/config.js"></script>
+
+    <meta name="description" content="最近阅读了 Anthropic 关于 always-on agent 的文章。 https:&#x2F;&#x2F;claude.com&#x2F;resources&#x2F;articles&#x2F;building-always-on-agents">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Anthropic 关于 always-on agent的分析">
+<meta property="og:url" content="https://haotw.github.io/2026/12/06/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/anthropic-always-on-agent/index.html">
+<meta property="og:site_name" content="学习笔记">
+<meta property="og:description" content="最近阅读了 Anthropic 关于 always-on agent 的文章。 https:&#x2F;&#x2F;claude.com&#x2F;resources&#x2F;articles&#x2F;building-always-on-agents">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://haotw.github.io/images/notes/anthropic-always-on-agent/inbox.png">
+<meta property="og:image" content="https://haotw.github.io/images/notes/anthropic-always-on-agent/outbox.png">
+<meta property="og:image" content="https://haotw.github.io/images/notes/anthropic-always-on-agent/loop.png">
+<meta property="article:published_time" content="2026-12-06T14:48:00.000Z">
+<meta property="article:modified_time" content="2026-12-06T14:54:25.443Z">
+<meta property="article:author" content="haotw">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="Anthropic">
+<meta property="article:tag" content="架构设计">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://haotw.github.io/images/notes/anthropic-always-on-agent/inbox.png">
+
+
+<link rel="canonical" href="https://haotw.github.io/2026/12/06/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/anthropic-always-on-agent/">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://haotw.github.io/2026/12/06/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/anthropic-always-on-agent/","path":"2026/12/06/学习笔记/anthropic-always-on-agent/","title":"Anthropic 关于 always-on agent的分析"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Anthropic 关于 always-on agent的分析 | 学习笔记</title>
+  
+
+
+
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">学习笔记</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">记录 · 整理 · 复盘</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup"><div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off" maxlength="80"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close" role="button">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div class="search-result-container no-result">
+  <div class="search-result-icon">
+    <i class="fa fa-spinner fa-pulse fa-5x"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E8%83%8C%E6%99%AF"><span class="nav-number">1.</span> <span class="nav-text">一、背景</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81%E7%BB%84%E6%88%90%E9%83%A8%E5%88%86"><span class="nav-number">2.</span> <span class="nav-text">二、组成部分</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-Event-inbox-%E4%BA%8B%E4%BB%B6%E6%94%B6%E4%BB%B6%E7%AE%B1"><span class="nav-number">2.1.</span> <span class="nav-text">1. Event inbox 事件收件箱</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-Timers-%E5%AE%9A%E6%97%B6%E5%99%A8"><span class="nav-number">2.2.</span> <span class="nav-text">2. Timers 定时器</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-Memory-%E8%AE%B0%E5%BF%86"><span class="nav-number">2.3.</span> <span class="nav-text">3. Memory 记忆</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-Permissions-%E6%9D%83%E9%99%90"><span class="nav-number">2.4.</span> <span class="nav-text">4. Permissions 权限</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-Outbox-%E5%8F%91%E4%BB%B6%E7%AE%B1"><span class="nav-number">2.5.</span> <span class="nav-text">5. Outbox 发件箱</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81%E6%80%BB%E7%BB%93"><span class="nav-number">3.</span> <span class="nav-text">三、总结</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">haotw</p>
+  <div class="site-description" itemprop="description">把读过的东西写下来，才是真的读完。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">2</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">2</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">5</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/haotw" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;haotw" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://haotw.github.io/2026/12/06/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/anthropic-always-on-agent/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="haotw">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="学习笔记">
+      <meta itemprop="description" content="把读过的东西写下来，才是真的读完。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Anthropic 关于 always-on agent的分析 | 学习笔记">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Anthropic 关于 always-on agent的分析
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-06 22:48:00 / 修改时间：22:54:25" itemprop="dateCreated datePublished" datetime="2026-12-06T22:48:00+08:00">2026-12-06</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">学习笔记</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>最近阅读了 Anthropic 关于 always-on agent 的文章。</p>
+<p><a target="_blank" rel="noopener" href="https://claude.com/resources/articles/building-always-on-agents">https://claude.com/resources/articles/building-always-on-agents</a></p>
+<span id="more"></span>
+
+<h2 id="一、背景"><a href="#一、背景" class="headerlink" title="一、背景"></a>一、背景</h2><p><strong>always-on 是对用户体验的描述</strong>。真实情况下，agent 绝大部分时间在休眠，周期性醒来干活。</p>
+<ul>
+<li><strong>Run（运行）</strong>：agent 收到一个<strong>事件</strong>（<strong>用户发送的消息&#x2F;外部系统推送的通知&#x2F;定时任务&#x2F;后台任务</strong>） → 完成任务 → 保存这次发生了什么 → 继续休眠。</li>
+<li><strong>Session（会话）</strong>：一次 run 运行在 session 之内，session 就是消息与工具调用的完整记录。</li>
+</ul>
+<p>always-on agent（常驻 agent）的内层循环逻辑和其他 agent 一样，还是 ReAct。<strong>区别在外围架构</strong>：什么时候唤醒、工作成果怎么送到用户手上。</p>
+<h2 id="二、组成部分"><a href="#二、组成部分" class="headerlink" title="二、组成部分"></a>二、组成部分</h2><p>常驻 agent 的组成部分：<strong>Event inbox</strong> 事件收件箱、<strong>Timers</strong> 定时器、<strong>Memory</strong> 记忆、<strong>Permissions</strong> 权限、<strong>Outbox</strong> 发件箱。</p>
+<h3 id="1-Event-inbox-事件收件箱"><a href="#1-Event-inbox-事件收件箱" class="headerlink" title="1. Event inbox 事件收件箱"></a>1. Event inbox 事件收件箱</h3><p>普通 agent 只在用户发消息时运行；常驻 agent 会被 webhook、定时任务、后台作业等事件触发。如果每个事件源直接调用 agent，会出问题：两个事件同时到达会启动互相竞争的 run；进程崩了事件就直接丢了。</p>
+<p>正确做法是<strong>所有事件源都往收件箱投递，由 worker（一个消费者）取</strong>。最简版本三件套：</p>
+<ul>
+<li>一份<strong>持久化事件列表</strong>（数据库表）；</li>
+<li>一个 <strong>handler</strong>（HTTP 端点），负责把事件写进表；</li>
+<li>一个 <strong>worker</strong>（后台服务），负责从表里读。</li>
+</ul>
+<p>事件要记录状态，并可依据来源的唯一 ID <strong>去重</strong>。关系型数据库很合适，每个事件追加一行。每个用户一个收件箱。</p>
+<p>运行逻辑：handler 写事件并唤醒 worker → worker 读取待处理事件、启动 run → 延续先前工作的事件（比如用户回复）<strong>恢复已有 session</strong>，其余<strong>开新 session</strong> → 把事件交给 agent 循环、等 run 结束、标记完成。</p>
+<p>原文列的 best practices：</p>
+<ul>
+<li><strong>handler 要快速确认</strong>。webhook 提供方会把慢响应当失败。handler 可以做轻量检查，但更深的校验（例如提示注入检测）应放到 run 里做。</li>
+<li><strong>收件箱必须是唯一事实来源</strong>。worker 被唤醒后先拉最新事件；这样 worker 中途死掉，新 worker 能拿到同一事件重试。</li>
+<li><strong>同一收件箱同一时刻只能有一个活跃 worker</strong>，避免两份 run 重复干活或互相覆盖。run 进行中来了新事件，有三种策略：推到下一轮、并入当前这轮、或中断重启。</li>
+<li><strong>worker 要批量合并待处理事件</strong>。用户连发几条消息时合成一次 run，只回复一次。</li>
+</ul>
+<p><img src="/images/notes/anthropic-always-on-agent/inbox.png" alt="事件收件箱：所有事件先排队，再由一个 worker 统一取走"></p>
+<h3 id="2-Timers-定时器"><a href="#2-Timers-定时器" class="headerlink" title="2. Timers 定时器"></a>2. Timers 定时器</h3><p>定时器分两类：</p>
+<ul>
+<li><strong>Follow-up（跟进）</strong>：agent 给自己设的截止时间，比如过一会儿去看看对方回没回。</li>
+<li><strong>Schedule（日程）</strong>：按已知节奏重复的任务，比如每天的简报。</li>
+</ul>
+<p>定时器放在<strong>自己独立的持久化存储</strong>里（另一张表）。follow-up 和 schedule 结构相近，可以放在同一张表里，但 schedule 还要记录重复规则。</p>
+<p>定时器<strong>不会自己启动 run</strong>，而是由调度器（后台服务）按固定间隔轮询，每轮做三件事：扫描存储，找出到期项；按类别更新——follow-up 标记完成，schedule 把到期时间推到下一次；往收件箱加一条事件，唤醒 worker。</p>
+<h3 id="3-Memory-记忆"><a href="#3-Memory-记忆" class="headerlink" title="3. Memory 记忆"></a>3. Memory 记忆</h3><p>常驻 agent 跑在很多互不相连的 run 上，连续性全靠记忆。和收件箱、定时器一样，<strong>记忆要有独立的存储</strong>。Anthropic 自家产品存储记忆的思路都是一个文件目录；对常驻 agent 而言，这个目录要映射到数据库，记忆才能活得比 worker 长。</p>
+<p>一条判断准则：<strong>只存 agent 无法再查回来的东西</strong>。如果某信息已经在别的系统里就存一个<strong>指针</strong>。</p>
+<p>记忆分四类：</p>
+<ul>
+<li><strong>用户指令（user instructions）</strong>：用户对 agent 行为的任何要求，单独一个文件，<strong>每次 run 开头都加载</strong>。用户不可能一直在线指挥，指令必须跨 run 生效。</li>
+<li><strong>用户笔记（user notes）</strong>：agent 学到的关于用户的事——角色、偏好、纠正过的错误。可以先用一个文件，笔记多了拆成多个小文件；拆开后 run 开头只加载<strong>索引</strong>，需要细节时再按需读取。</li>
+<li><strong>历史消息（past messages）</strong>：记住已经跟用户说过什么，避免重复。可以单独存一个文件每次加载，也可以让 worker 载入最近几条对话。</li>
+<li><strong>任务进度（task progress）</strong>：每个进行中的任务一份进度文件，记录做了什么、还剩什么；下一个 run 读它就能接着干。同样采取索引 + 按需加载。</li>
+</ul>
+<p>原文还提到 <strong>dreaming</strong>：回顾历史 session 来整理记忆，替换过时条目、发现只有跨多次 run 才显现的规律（详见上一篇文章）。</p>
+<p><strong>上下文窗口</strong>：每次 run 开始前，agent 要加载系统提示、工具定义、记忆文件，这份固定开销<strong>每轮都要付</strong>，所以要保持精简，并用 prompt caching 降成本。新 session 只带固定开销 + 触发它的事件；已有 session 则把之前所有消息和工具调用带回来。session 过长时，要么<strong>压缩旧消息</strong>，要么<strong>开新 session</strong>——两条路都会丢细节，所以任何必须留存的东西都要在过程中写进记忆。</p>
+<h3 id="4-Permissions-权限"><a href="#4-Permissions-权限" class="headerlink" title="4. Permissions 权限"></a>4. Permissions 权限</h3><p>一次 run <strong>持有用户的访问权限</strong>，且按设计是无人值守地行动。面对每个工具调用，agent 要决定：自己干、拦下、还是等人批。组件与其他 agent 相同：</p>
+<ul>
+<li><strong>凭据存储（credential store）</strong>：常驻 agent 往往需要密码、访问令牌这类敏感凭据才有用。推荐模式是在 agent 环境之外放一个<strong>代理</strong>，由代理给出站请求注入凭据——agent 发出去的请求本身不含凭据。</li>
+<li><strong>Auto mode（自动模式）</strong>：常驻 agent 不能事事等用户。Claude Code 的 <a target="_blank" rel="noopener" href="https://www.anthropic.com/research/claude-code-auto-mode">auto mode</a> 用<strong>分类器审查高风险动作</strong>，拦下被判为危险的操作，迫使模型找更安全的路径；但<strong>最重要的决策仍需用户复核</strong>。</li>
+<li><strong>延迟工具调用（deferred tool calls）</strong>：Claude Code 里 hook 可以推迟一次工具调用，等待用户补充输入。常驻 agent 同理：需要澄清或批准时，<strong>run 就地结束、session 保存在&quot;调用进行到一半&quot;的状态</strong>；请求以交互卡片呈现给用户，用户的回答<strong>作为新事件进入收件箱</strong>，触发一次新 run，恢复那个被保存的 session 并把输入接上。等待期间 worker 可以去处理别的事件，agent 不会被堵住。</li>
+</ul>
+<h3 id="5-Outbox-发件箱"><a href="#5-Outbox-发件箱" class="headerlink" title="5. Outbox 发件箱"></a>5. Outbox 发件箱</h3><p>普通 agent 是边生成边流式输出，用户能看到推理、调工具、写答案的全过程。常驻 agent 大部分工作在后台完成，用户拿到的应该是<strong>结果 + 少量关键信息</strong>。</p>
+<p>一次 run 有三种收尾方式：</p>
+<ol>
+<li>往发件箱发一条消息；</li>
+<li>判断无需发送；</li>
+<li>用延迟工具调用请求权限或补充信息。</li>
+</ol>
+<p>多数常驻 agent 用一个 <strong>&quot;send&quot; 工具</strong>直接投递就够了；只有当你需要<strong>控制发送节奏</strong>或<strong>容错重试</strong>时，才需要正式的发件箱。发件箱是独立的出站消息表，与收件箱对称；对应地有一个 <strong>dispatcher</strong>（对称于 worker），读取待发消息、决定发什么、送给用户。延迟调用的请求可以走发件箱，也可以直接在你自己的界面里展示。</p>
+<p><img src="/images/notes/anthropic-always-on-agent/outbox.png" alt="发件箱：run 的三种收尾方式与消息投递链路"></p>
+<h2 id="三、总结"><a href="#三、总结" class="headerlink" title="三、总结"></a>三、总结</h2><p>总结如何串成一个循环：</p>
+<p>每次 run 都始于收件箱里的一个事件 → worker 取到事件，在新 session 或既有 session 中唤醒 agent → agent 读记忆获得基线，在权限范围内行动，再把学到的东西写回记忆 → run 结束，往发件箱推一行 → dispatcher 把消息送达用户。</p>
+<p><img src="/images/notes/anthropic-always-on-agent/loop.png" alt="五个原语拼成的闭环"></p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/Agent/" rel="tag"># Agent</a>
+              <a href="/tags/Anthropic/" rel="tag"># Anthropic</a>
+              <a href="/tags/%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1/" rel="tag"># 架构设计</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/11/29/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/Anthropic-Agent-Memory-%E5%AD%A6%E4%B9%A0%E8%AE%B0%E5%BD%95/" rel="prev" title="Anthropic Agent Memory 学习记录">
+                  <i class="fa fa-angle-left"></i> Anthropic Agent Memory 学习记录
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">haotw</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/pisces/" rel="noopener" target="_blank">NexT.Pisces</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.4.1/search.js" integrity="sha256-1kfA5uHPf65M5cphT2dvymhkuyHPQp5A53EGZOnOLmc=" crossorigin="anonymous"></script>
+<script src="/js/third-party/search/local-search.js"></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://registry.npmmirror.com/mermaid/10.9.0/files/dist/mermaid.min.js"}}</script>
+  <script src="/js/third-party/tags/mermaid.js"></script>
+
+
+
+
+
+  
+
+
+
+
+
+</body>
+</html>
