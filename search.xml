@@ -79,7 +79,7 @@
   </entry>
   <entry>
     <title>Anthropic Agent Memory 学习记录</title>
-    <url>/2026/11/29/%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB/Anthropic-Agent-Memory-%E5%AD%A6%E4%B9%A0%E8%AE%B0%E5%BD%95/</url>
+    <url>/2026/11/29/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/Anthropic-Agent-Memory-%E5%AD%A6%E4%B9%A0%E8%AE%B0%E5%BD%95/</url>
     <content><![CDATA[<p>最近阅读了Anthropic关于 agent memory 的文章，很有启发。文章有一个观点是： </p>
 <p><strong>Memory can be a prediction about what the future need 。</strong></p>
 <p>那让我们一起看看文章是怎么设计的 agent memory ~ </p>
@@ -199,12 +199,11 @@
 <p><strong>原文链接</strong>：<a href="https://www.anthropic.com/research/components-of-agent-memory">https://www.anthropic.com/research/components-of-agent-memory</a></p>
 ]]></content>
       <categories>
-        <category>论文阅读</category>
+        <category>学习笔记</category>
       </categories>
       <tags>
         <tag>Agent</tag>
         <tag>Memory</tag>
-        <tag>论文阅读</tag>
       </tags>
   </entry>
 </search>
