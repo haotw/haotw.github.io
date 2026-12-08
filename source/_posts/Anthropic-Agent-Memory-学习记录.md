@@ -2,11 +2,10 @@
 title: Anthropic Agent Memory 学习记录
 date: 2026-11-29 23:42:28
 categories:
-  - 论文阅读
+  - 学习笔记
 tags:
   - Agent
   - Memory
-  - 论文阅读
 ---
 
 最近阅读了Anthropic关于 agent memory 的文章，很有启发。文章有一个观点是： 
